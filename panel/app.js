@@ -91,10 +91,14 @@
   // ---------- Yuklash ----------
   (async () => {
     try {
-      const r = await fetch(API + "?t=" + Date.now(), { cache: "no-store" });
+      const [r, rt] = await Promise.all([
+        fetch(API + "?t=" + Date.now(), { cache: "no-store" }),
+        fetch(API.replace("data.json", "tarix.json") + "?t=" + Date.now(), { cache: "no-store" }).catch(() => null),
+      ]);
       if (!r.ok) throw new Error("Ma'lumot fayli topilmadi (" + r.status + ")");
       H.data = await r.json();
       if (!H.data.kanallar) throw new Error("Ma'lumot formati noto'g'ri");
+      try { H.tarix = rt && rt.ok ? (await rt.json()).s || [] : []; } catch { H.tarix = []; }
       boshla();
     } catch (err) { $("#xato").textContent = err.message; }
   })();
@@ -137,6 +141,14 @@
   // ---------- Tuzilma ----------
   function boshla() {
     $("#kirish").hidden = true; $("#ilova").hidden = false;
+    if (!tgIchida && !$("#mavzu")) {
+      const MODE = ["auto", "dark", "light"], BELGI = { auto: "◐", dark: "🌙", light: "☀️" }, NOMI = { auto: "Avto (qurilma)", dark: "Qorong'i", light: "Yorug'" };
+      const qo = (m) => { m === "auto" ? document.documentElement.removeAttribute("data-theme") : document.documentElement.setAttribute("data-theme", m); const b = $("#mavzu"); if (b) { b.textContent = BELGI[m]; b.title = "Mavzu: " + NOMI[m]; } };
+      const btn = Object.assign(document.createElement("button"), { id: "mavzu", className: "mavzu-btn", type: "button" });
+      $(".top-row .yangi").after(btn);
+      let m = store.get("kz_mavzu") || "auto"; qo(m);
+      btn.onclick = () => { m = MODE[(MODE.indexOf(m) + 1) % 3]; store.set("kz_mavzu", m); qo(m); chiz(); };
+    }
     const t = new Date(H.data.yangilangan);
     $("#yangi").textContent = "Yangilandi " + t.toLocaleString("uz-UZ", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
     const tabs = [{ id: "umumiy", nomi: "Umumiy" }, ...H.data.kanallar];
@@ -162,6 +174,13 @@
   }
   function ulash(el) {
     $$(".seg button[data-d]", el).forEach((b) => b.onclick = () => { H.davr = +b.dataset.d; store.set("kz_davr", H.davr); chiz(); });
+    const gq = $("#gq", el);
+    if (gq) {
+      gq.value = H.gq || ""; $("#gqnat").innerHTML = gqNatija(gq.value);
+      const bog = () => $$("[data-video]", $("#gqnat")).forEach((b) => b.onclick = (e) => { e.preventDefault(); videoModal(b.dataset.video); });
+      bog();
+      gq.oninput = () => { H.gq = gq.value; $("#gqnat").innerHTML = gqNatija(gq.value); bog(); };
+    }
     $$(".ob-sw button", el).forEach((b) => b.onclick = () => { H.obDavr = b.dataset.ob; store.set("kz_obdavr", H.obDavr); chiz(); });
     $$(".metric-sw button", el).forEach((b) => b.onclick = () => { H.metrika = b.dataset.m; store.set("kz_metrika", H.metrika); chiz(); });
     $$("[data-goto]", el).forEach((r) => r.onclick = (e) => { e.preventDefault(); const [a, b] = r.dataset.goto.split("/"); tanla(a, b || "umumiy"); });
@@ -253,6 +272,8 @@
         ${kpi("share", css("--s4"), "Ulashish", n(S("share")), chip(S("share"), S0("share"), ok), "", jamiQ("shares"))}
         ${kpi("money", css("--s4"), "Daromad", `$${S("rev").toFixed(2)}`, "", S("rev") > 0 ? `oxirgi ${H.davr} kun` : "Monetizatsiya hali yo'q", null)}
       </div>
+      ${jonli(ks.map((k) => k.id))}
+      ${globalQidiruv()}
       ${obunaReyting(ks.flatMap((k) => (k.videolar || []).map((v) => ({ k, v }))), true)}
       ${card("Kunlik dinamika", "", `<div class="toolbar" style="margin:-4px 0 10px">${metrikaTugma(["views", "min", "subs", "likes", "shares"])}</div>
         <div class="legend">${ks.map((k) => `<span><i class="sw" style="background:${kanalRang(k)}"></i>${esc(k.nomi)} <span style="color:var(--text-muted)">${esc(k.handle)}</span></span>`).join("")}</div>
@@ -280,9 +301,9 @@
   // ---------- KANAL ----------
   function kanal(k) {
     if (k.xato) return `<div class="hero"><h1>${esc(k.nomi)}</h1></div>${card("Xato", "", bos("Ma'lumot olinmadi: " + esc(k.xato)))}`;
-    const BOL = [["umumiy", "📊 Umumiy"], ["videolar", "🎬 Videolar", (k.videolar || []).length], ["auditoriya", "👥 Auditoriya"], ["trafik", "🚦 Trafik"], ["pul", "💰 Monetizatsiya"]];
+    const BOL = [["umumiy", "📊 Umumiy"], ["videolar", "🎬 Videolar", (k.videolar || []).length], ["tahlil", "🧪 Tahlil"], ["auditoriya", "👥 Auditoriya"], ["trafik", "🚦 Trafik"], ["pul", "💰 Monetizatsiya"]];
     if (!BOL.some((b) => b[0] === H.bolim)) H.bolim = "umumiy";
-    const ichi = { umumiy: kUmumiy, videolar: kVideolar, auditoriya: kAuditoriya, trafik: kTrafik, pul: kPul }[H.bolim](k);
+    const ichi = { umumiy: kUmumiy, videolar: kVideolar, tahlil: kTahlil, auditoriya: kAuditoriya, trafik: kTrafik, pul: kPul }[H.bolim](k);
     return `
       <div class="hero">
         <div class="who"><img src="${esc(k.avatar)}" alt=""><div><h1>${esc(k.nomi)}</h1>
@@ -321,6 +342,7 @@
         ${kpi("msg", css("--s1"), "Izohlar", n(a.com), chip(a.com, b.com, x.toliq), "", hoz.map((r) => r.comments || 0))}
         ${kpi("money", css("--s4"), "Daromad", `$${a.rev.toFixed(2)}`, a.rev ? chip(a.rev, b.rev, x.toliq) : "", a.rev ? `oxirgi ${H.davr} kun` : "Monetizatsiya yo'q", null)}
       </div>
+      ${jonli([k.id])}
       ${obunaReyting((k.videolar || []).map((v) => ({ k, v })), false)}
       ${card("Kunlik dinamika", "", `<div class="toolbar" style="margin:-4px 0 10px">${metrikaTugma()}</div><div class="chart" data-chart="kanalChiziq"></div>`, "mt")}
       <div class="grid2">
@@ -484,6 +506,128 @@
       ${card("🌐 Tashqi manbalar", "boshqa saytlar va ilovalardan", tsh.length ? tsh.map((t) => barRow(t.insightTrafficSourceDetail.replace("org.telegram.messenger", "Telegram").replace("org.telegram.plus", "Telegram Plus"), t.views, tshMx, 0, css("--s4"))).join("") : bos("Tashqi trafik yo'q"), "mt")}`;
   }
 
+  // ---------- ⚡ Jonli (soatlik suratlardan) ----------
+  function jonliHisob(ids) {
+    const T = H.tarix || [];
+    if (T.length < 2) return null;
+    const a = T[T.length - 1], t1 = new Date(a.t).getTime();
+    const yaqin = (soat) => T.slice(0, -1).reduce((best, s) => Math.abs(t1 - soat * 3600e3 - new Date(s.t).getTime()) < Math.abs(t1 - soat * 3600e3 - new Date(best.t).getTime()) ? s : best, T[0]);
+    const delta = (x, y) => {
+      let v = 0, o = 0, vs = 0;
+      ids.forEach((id) => {
+        const p = y.k[id], q = x.k[id]; if (!p || !q) return;
+        o += q.o - p.o;
+        let s = 0; Object.entries(q.vd).forEach(([vid, c]) => { if (p.vd[vid] != null) s += c - p.vd[vid]; });
+        vs += s; v += Math.max(q.v - p.v, s);
+      });
+      return { v, o, vs, soat: Math.max(1 / 60, (new Date(x.t) - new Date(y.t)) / 3600e3) };
+    };
+    const s1 = delta(a, T[T.length - 2]), s24 = delta(a, yaqin(24));
+    // soatlik ustunlar (oxirgi 48 surat)
+    const qator = T.slice(-49);
+    const ustunlar = qator.slice(1).map((s, i) => { const d = delta(s, qator[i]); return { t: s.t, v: Math.max(0, d.v) / d.soat }; });
+    // o'sayotgan videolar (oxirgi ~6 soat)
+    const b6 = yaqin(6), vids = [];
+    ids.forEach((id) => {
+      const q = a.k[id], p = b6.k[id]; if (!q || !p) return;
+      Object.entries(q.vd).forEach(([vid, c]) => { if (p.vd[vid] != null && c - p.vd[vid] > 0) vids.push({ id, vid, d: c - p.vd[vid] }); });
+    });
+    vids.sort((x, y) => y.d - x.d);
+    return { s1, s24, ustunlar, vids: vids.slice(0, 5), soat6: (t1 - new Date(b6.t)) / 3600e3, n: T.length, oxirgi: a.t };
+  }
+  function jonli(ids) {
+    const j = jonliHisob(ids);
+    if (!j) return card("⚡ Jonli", "har soat yangilanadi", `<div class="bos">Jonli ma'lumot yig'ilmoqda — panel har soat "surat" oladi. 2 ta suratdan keyin bu yerda oxirgi soat va 24 soatdagi o'sish ko'rinadi.</div>`, "mt");
+    GRAFIK._jonli = j;
+    const vmap = Object.fromEntries(K().flatMap((k) => (k.videolar || []).map((v) => [v.id, { k, v }])));
+    const davr24 = j.s24.soat >= 20 ? "24 soat" : j.s24.soat >= 1 ? `${Math.round(j.s24.soat)} soat` : `${Math.round(j.s24.soat * 60)} daq`;
+    const davr1 = j.s1.soat >= 1 ? `${Math.round(j.s1.soat)} soat` : `${Math.round(j.s1.soat * 60)} daq`;
+    return `<div class="card glass mt jonli">
+      <div class="card-h"><h2><span class="live" style="display:inline-block;margin-right:8px"></span>Jonli</h2><span class="sub">YouTube raqamlari · oxirgi surat ${new Date(j.oxirgi).toLocaleTimeString("uz-UZ", { hour: "2-digit", minute: "2-digit" })}</span></div>
+      <div class="jonli-grid">
+        <div class="jl"><span>Ko'rish · oxirgi ${davr1}</span><b class="num">+${n(j.s1.v)}</b><small>${j.s1.soat >= 0.33 ? `soatiga ~${qisqa(j.s1.v / j.s1.soat)}` : "oraliq juda qisqa"}</small></div>
+        <div class="jl"><span>Ko'rish · oxirgi ${davr24}</span><b class="num">+${qisqa(j.s24.v)}</b><small>${j.s24.soat >= 20 ? "bir sutka" : "tarix yig'ilmoqda"}</small></div>
+        <div class="jl"><span>Obunachi · oxirgi ${davr24}</span><b class="num ${j.s24.o >= 0 ? "up" : "down"}">${j.s24.o >= 0 ? "+" : ""}${n(j.s24.o)}</b><small>oxirgi ${davr1}: ${j.s1.o >= 0 ? "+" : ""}${n(j.s1.o)}</small></div>
+      </div>
+      ${j.ustunlar.length >= 2 ? `<div class="sub" style="margin:14px 0 6px">Soatiga ko'rish (oxirgi ${j.ustunlar.length} surat)</div><div class="chart" data-chart="jonliUstun"></div>` : ""}
+      ${j.vids.length ? `<div class="sub" style="margin:14px 0 8px">🔥 Hozir o'sayotgan videolar (oxirgi ${j.soat6 >= 1 ? Math.round(j.soat6) + " soat" : Math.round(j.soat6 * 60) + " daqiqa"})</div>
+        ${j.vids.map((x, i) => { const m = vmap[x.vid]; return m ? `<a class="vid" href="#" data-video="${esc(m.k.id)}|${esc(x.vid)}"><span class="n">${i + 1}</span><span class="th"><img src="${esc(m.v.rasm)}" alt="" loading="lazy"></span><div><div class="t">${esc(m.v.sarlavha)}</div><div class="m">${ids.length > 1 ? esc(m.k.nomi) + " · " : ""}jami ${qisqa(m.v.korish)}</div></div><div class="k num up">+${qisqa(x.d)}<small>ko'rish</small></div></a>` : ""; }).join("")}` : ""}
+    </div>`;
+  }
+
+  // ---------- 🔎 Barcha videolardan qidirish ----------
+  function globalQidiruv() {
+    return `<div class="card glass mt"><div class="card-h"><h2>🔎 Barcha videolardan qidirish</h2><span class="sub">${n(K().reduce((s, k) => s + (k.videolar || []).length, 0))} ta video · 5 kanal</span></div>
+      <div class="qidir-w"><svg viewBox="0 0 24 24">${ICO.search}</svg><input id="gq" class="qidir" type="search" placeholder="Masalan: McQueen, coil, ramp…" autocomplete="off"></div>
+      <div id="gqnat" style="margin-top:10px"></div></div>`;
+  }
+  function gqNatija(q) {
+    q = q.trim().toLowerCase();
+    if (q.length < 2) return "";
+    const all = K().flatMap((k) => (k.videolar || []).map((v) => ({ k, v }))).filter((x) => x.v.sarlavha.toLowerCase().includes(q) || (x.v.teglar || []).some((t) => t.toLowerCase().includes(q)));
+    if (!all.length) return bos("Topilmadi");
+    const jami = all.reduce((s, x) => s + x.v.korish, 0);
+    return `<div class="sub" style="margin-bottom:6px">${all.length} ta video · jami ${qisqa(jami)} ko'rish · o'rtacha ${qisqa(jami / all.length)}</div>` +
+      all.sort((a, b) => b.v.korish - a.v.korish).slice(0, 20).map((x, i) => `<a class="vid" href="#" data-video="${esc(x.k.id)}|${esc(x.v.id)}"><span class="n">${i + 1}</span><span class="th"><img src="${esc(x.v.rasm)}" alt="" loading="lazy"></span><div><div class="t">${esc(x.v.sarlavha)}</div><div class="m">${esc(x.k.nomi)} · ${sanaT(x.v.sana)}</div></div><div class="k num">${qisqa(x.v.korish)}<small>ko'rish</small></div></a>`).join("");
+  }
+
+  // ---------- 🧪 Tahlil ----------
+  const STOP = new Set(["the", "and", "vs", "who", "can", "with", "for", "you", "this", "that", "what", "how", "from", "into", "over", "shorts", "short", "his", "are", "will", "was", "has", "its", "one", "all", "out", "get", "but", "not", "they"]);
+  function kTahlil(k) {
+    const pub = (k.videolar || []).filter((v) => v.holat === "public");
+    if (pub.length < 3) return card("🧪 Tahlil", "", bos("Tahlil uchun kamida 3 ta ochiq video kerak"));
+    GRAFIK._k = k;
+    const ort = (arr) => (arr.length ? arr.reduce((s, v) => s + v.korish, 0) / arr.length : 0);
+    const umumOrt = ort(pub);
+    // So'zlar
+    const soz = {};
+    pub.forEach((v) => { new Set((v.sarlavha.toLowerCase().match(/[\p{L}\p{N}']{3,}/gu) || []).filter((w) => !STOP.has(w) && !/^\d+$/.test(w))).forEach((w) => { (soz[w] = soz[w] || []).push(v); }); });
+    const sozlar = Object.entries(soz).filter(([, a]) => a.length >= 2).map(([w, a]) => [w, ort(a), a.length]).sort((a, b) => b[1] - a[1]);
+    const engYaxshi = sozlar.slice(0, 12), engYomon = sozlar.slice(-6).reverse().filter((x) => !engYaxshi.includes(x));
+    // Emoji, uzunlik, savol
+    const emojiR = /\p{Extended_Pictographic}/u;
+    const guruh = (nomi, f) => { const a = pub.filter(f), b = pub.filter((v) => !f(v)); return { nomi, a: ort(a), b: ort(b), na: a.length, nb: b.length }; };
+    const testlar = [
+      guruh("Emoji bor", (v) => emojiR.test(v.sarlavha)),
+      guruh("Savol belgisi (?)", (v) => v.sarlavha.includes("?")),
+      guruh("Raqam bor (km/h, tonna…)", (v) => /\d/.test(v.sarlavha)),
+      guruh("KATTA HARFLI so'z", (v) => /\b[A-Z]{4,}\b/.test(v.sarlavha)),
+    ];
+    const uz = [[0, 40, "40 belgigacha"], [40, 60, "40–60"], [60, 80, "60–80"], [80, 999, "80+"]].map(([a, b, t]) => { const arr = pub.filter((v) => v.sarlavha.length >= a && v.sarlavha.length < b); return [t, ort(arr), arr.length]; });
+    const uzMx = Math.max(1, ...uz.map((x) => x[1]));
+    // Tezlik (kuniga ko'rish)
+    const kun = (v) => Math.max(1, (Date.now() - new Date(v.sana)) / 864e5);
+    const tez = pub.slice().sort((a, b) => b.korish / kun(b) - a.korish / kun(a)).slice(0, 8);
+    // Kalendar: oxirgi 10 hafta
+    const bugun = new Date(); bugun.setHours(0, 0, 0, 0);
+    const bosh = new Date(bugun); bosh.setDate(bosh.getDate() - 69 - ((bosh.getDay() + 6) % 7));
+    const kunMap = {};
+    pub.forEach((v) => { const t = new Date(new Date(v.sana).getTime() + 5 * 3600e3).toISOString().slice(0, 10); (kunMap[t] = kunMap[t] || []).push(v); });
+    const kunlar = []; for (let d = new Date(bosh); d <= bugun; d.setDate(d.getDate() + 1)) kunlar.push(new Date(d));
+    const kalMx = Math.max(1, ...Object.values(kunMap).map((a) => a.length));
+    const haftalar = Math.ceil(kunlar.length / 7);
+    const kal = `<div class="kal" style="grid-template-columns:28px repeat(${haftalar}, minmax(0,1fr))">${[0, 1, 2, 3, 4, 5, 6].map((r) => `<span class="lbl">${HQ[(r + 1) % 7]}</span>` + Array.from({ length: haftalar }, (_, c) => {
+      const d = kunlar[c * 7 + r]; if (!d) return `<span></span>`;
+      const key = new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), a = kunMap[key] || [];
+      return `<span class="c" title="${sanaT(d)} — ${a.length} video${a.length ? ", " + n(a.reduce((s, v) => s + v.korish, 0)) + " ko'rish" : ""}" style="${a.length ? `background:color-mix(in srgb, var(--s3) ${Math.round(30 + (a.length / kalMx) * 70)}%, transparent)` : ""}"></span>`;
+    }).join("")).join("")}</div>`;
+    const faolKun = Object.keys(kunMap).filter((d) => new Date(d) >= bosh).length;
+    const farq = (a, b) => (b ? ((a - b) / b) * 100 : 0);
+    return `
+      ${card("⏱ Video uzunligi va ushlab turish", "har nuqta — bitta video · katta nuqta = ko'p ko'rilgan", `<div class="chart" data-chart="tarqoq"></div><div class="sub" style="margin-top:8px">Yuqoriroq = video ko'proq oxirigacha ko'rilgan. Qaysi uzunlik eng yaxshi ishlashini shundan ko'rasiz.</div>`)}
+      <div class="grid2e">
+        ${card("🏷 Sarlavhadagi so'zlar", "2+ videoda uchragan · o'rtacha ko'rish", engYaxshi.length ? `<div class="sub" style="margin-bottom:8px">✅ Eng yaxshi ishlagan so'zlar</div><div class="tag-cloud">${engYaxshi.map(([w, o, c]) => `<span title="${c} video">${esc(w)}<b>${qisqa(o)}</b></span>`).join("")}</div>
+          ${engYomon.length ? `<div class="sub" style="margin:14px 0 8px">⚠️ Kam ishlagan so'zlar</div><div class="tag-cloud">${engYomon.map(([w, o, c]) => `<span title="${c} video" style="opacity:.75">${esc(w)}<b>${qisqa(o)}</b></span>`).join("")}</div>` : ""}
+          <div class="sub" style="margin-top:12px">Kanal o'rtachasi: ${qisqa(umumOrt)} ko'rish</div>` : bos("So'zlar kam"))}
+        ${card("🧩 Sarlavha uslubi", "bor / yo'q · o'rtacha ko'rish", `<div class="kv">${testlar.map((t) => `<span>${t.nomi} <small style="color:var(--text-muted)">(${t.na}/${t.na + t.nb})</small></span><b>${t.na && t.nb ? `${qisqa(t.a)} vs ${qisqa(t.b)} <span class="chip ${t.a >= t.b ? "up" : "down"}" style="margin-left:4px">${farq(t.a, t.b) >= 0 ? "+" : ""}${farq(t.a, t.b).toFixed(0)}%</span>` : "—"}</b>`).join("")}</div>
+          <div class="sub" style="margin:16px 0 6px">Sarlavha uzunligi</div>${uz.map(([t, o, c]) => barRow(`${t} (${c})`, o, uzMx, 0, css("--s2"))).join("")}`)}
+      </div>
+      <div class="grid2e">
+        ${card("🚀 Eng tez o'sgan videolar", "chiqqanidan beri kuniga o'rtacha ko'rish", tez.map((v, i) => vidQator(k, v, i + 1, v.korish / kun(v), `${sanaT(v.sana)} · jami ${qisqa(v.korish)}`).replace("<small>ko'rish</small>", "<small>kuniga</small>")).join(""))}
+        ${card("📆 Yuklash kalendari", "oxirgi 10 hafta · rang = shu kuni chiqqan videolar soni", `${kal}<div class="sub" style="margin-top:12px">${faolKun} kun video chiqqan · haftasiga o'rtacha ${(pub.filter((v) => new Date(v.sana) >= bosh).length / haftalar).toFixed(1)} ta video</div>`)}
+      </div>`;
+  }
+
   // --- Monetizatsiya ---
   function kPul(k) {
     const y = ypp(k);
@@ -560,6 +704,46 @@
 
   // ---------- Grafiklar ----------
   const GRAFIK = {
+    jonliUstun(el) {
+      const u = GRAFIK._jonli.ustunlar;
+      const W = Math.max(280, el.clientWidth), H2 = 120, L = 40, R = 4, T = 8, B = 20;
+      const mx = Math.max(1, ...u.map((x) => x.v)), { top } = oqlash(mx);
+      const bw = (W - L - R) / u.length, gap = Math.min(2, bw * 0.3), y = (v) => T + (H2 - T - B) * (1 - v / top), x = (i) => L + i * bw + bw / 2;
+      let g = `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="${css("--border-hi")}"/><text x="${L - 6}" y="${y(top) + 8}" text-anchor="end">${qisqa(top)}</text>`;
+      const har = Math.max(1, Math.round(u.length / 4));
+      for (let i = 0; i < u.length; i += har) g += `<text x="${x(i)}" y="${H2 - 4}" text-anchor="middle">${new Date(u[i].t).toLocaleTimeString("uz-UZ", { hour: "2-digit", minute: "2-digit" })}</text>`;
+      const bars = u.map((d, i) => { const h = y(0) - y(d.v); return h > 0.5 ? `<rect x="${L + i * bw + gap / 2}" y="${y(d.v)}" width="${Math.max(1, bw - gap)}" height="${h}" rx="${Math.min(3, (bw - gap) / 2)}" fill="${css("--s1")}"/>` : ""; }).join("");
+      el.innerHTML = `<svg viewBox="0 0 ${W} ${H2}" role="img" aria-label="Soatiga ko'rish">${g}${bars}<line class="xh" y1="${T}" y2="${H2 - B}" stroke="${css("--text-muted")}" stroke-dasharray="3 3" opacity="0"/><g class="dots"></g><rect x="${L}" y="0" width="${W - L - R}" height="${H2}" fill="transparent"/></svg><div class="tip"></div>`;
+      hover(el, u.length, x, (i) => ({ dots: "", tip: `<b>${new Date(u[i].t).toLocaleString("uz-UZ", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</b><div class="r"><span>Soatiga ko'rish</span><span>${n(u[i].v)}</span></div>` }));
+    },
+    tarqoq(el) {
+      const k = GRAFIK._k, vs = (k.videolar || []).filter((v) => v.avp && v.holat === "public");
+      if (vs.length < 2) { el.innerHTML = bos("Ushlab turish ma'lumoti bor videolar kam"); return; }
+      const W = Math.max(300, el.clientWidth), H2 = W < 500 ? 230 : 280, L = 44, R = 12, T = 12, B = 30;
+      const d = vs.map((v) => isoDur(v.davomiylik)), maxD = Math.max(10, ...d), maxP = Math.max(100, ...vs.map((v) => v.avp));
+      const oX = oqlash(maxD), oY = oqlash(maxP);
+      const x = (s) => L + (W - L - R) * (s / oX.top), y = (p) => T + (H2 - T - B) * (1 - p / oY.top);
+      const mxV = Math.max(1, ...vs.map((v) => v.korish)), r = (v) => 4 + Math.sqrt(v.korish / mxV) * 14;
+      let g = "";
+      for (let p = 0; p <= oY.top + 1e-9; p += oY.step) g += `<line x1="${L}" x2="${W - R}" y1="${y(p)}" y2="${y(p)}" stroke="${css("--grid")}" ${p ? 'stroke-dasharray="2 4"' : ""}/><text x="${L - 8}" y="${y(p) + 4}" text-anchor="end">${p}%</text>`;
+      for (let s = 0; s <= oX.top + 1e-9; s += oX.step) g += `<text x="${x(s)}" y="${H2 - 10}" text-anchor="middle">${s}s</text>`;
+      g += `<line x1="${L}" x2="${W - R}" y1="${y(100)}" y2="${y(100)}" stroke="${css("--s3")}" stroke-dasharray="4 4" opacity=".6"/><text x="${W - R}" y="${y(100) - 5}" text-anchor="end" style="fill:${css("--s3")}">100% — to'liq ko'rildi</text>`;
+      const pts = vs.map((v, i) => `<circle class="pt" data-i="${i}" cx="${x(d[i])}" cy="${y(v.avp)}" r="${r(v)}" fill="${css("--s1")}" fill-opacity=".45" stroke="${css("--s1")}" stroke-width="1.5" style="cursor:pointer"/>`).join("");
+      el.innerHTML = `<svg viewBox="0 0 ${W} ${H2}" role="img" aria-label="Uzunlik va ushlab turish">${g}${pts}</svg><div class="tip"></div>`;
+      const tip = el.querySelector(".tip"), svg = el.querySelector("svg");
+      el.querySelectorAll(".pt").forEach((c) => {
+        const v = vs[+c.dataset.i];
+        c.addEventListener("pointerenter", () => {
+          const rb = svg.getBoundingClientRect(), px = (+c.getAttribute("cx") / W) * rb.width, py = (+c.getAttribute("cy") / H2) * rb.height;
+          tip.innerHTML = `<b>${vaqt(d[+c.dataset.i])} · ${foiz(v.avp)} ko'rildi</b><div style="max-width:240px;white-space:normal;margin-bottom:4px">${esc(v.sarlavha)}</div><div class="r"><span>Ko'rish</span><span>${n(v.korish)}</span></div>`;
+          tip.style.display = "block"; const tw = tip.offsetWidth;
+          tip.style.left = Math.min(Math.max(0, px - tw / 2), rb.width - tw) + "px"; tip.style.top = Math.max(0, py - tip.offsetHeight - 14) + "px";
+          c.setAttribute("fill-opacity", ".85");
+        });
+        c.addEventListener("pointerleave", () => { tip.style.display = "none"; c.setAttribute("fill-opacity", ".45"); });
+        c.addEventListener("click", () => videoModal(`${k.id}|${v.id}`));
+      });
+    },
     umumiyChiziq(el) {
       const M = METRIKA[H.metrika] && !METRIKA[H.metrika].ortacha ? METRIKA[H.metrika] : METRIKA.views;
       const ks = GRAFIK._ks;

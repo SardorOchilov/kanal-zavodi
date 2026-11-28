@@ -383,3 +383,18 @@ table.cmp .who i { width: 4px; height: 22px; border-radius: 4px; display: inline
   .ob-num { grid-column: 2 / -1; text-align: left; font-size: 1.15rem; display: flex; align-items: baseline; gap: 6px; }
   .ob-num small { display: inline; }
 }
+
+/* ⚡ Jonli, kalendar, mavzu tugmasi */
+.top-row { flex-wrap: nowrap; } .top-row .yangi { margin-left: auto; }
+.mavzu-btn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-1); cursor: pointer; font-size: .95rem; flex: none; color: var(--text-primary); }
+.mavzu-btn:hover { border-color: var(--border-hi); }
+.jonli { position: relative; overflow: hidden; }
+.jonli::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--good), var(--s1), var(--accent-2)); }
+.jonli-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.jl { padding: 14px; border-radius: 14px; background: var(--surface-2); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.jl span { color: var(--text-secondary); font-size: .78rem; } .jl b { font-size: 1.6rem; font-weight: 700; } .jl small { color: var(--text-muted); font-size: .74rem; }
+@media (max-width: 600px) { .jonli-grid { grid-template-columns: 1fr 1fr; } .jl:first-child { grid-column: 1 / -1; } .jl b { font-size: 1.3rem; } }
+.kal { display: grid; gap: 4px; max-width: 380px; font-size: .64rem; color: var(--text-muted); }
+.kal .c { aspect-ratio: 1; border-radius: 4px; background: var(--surface-2); }
+.kal .lbl { display: flex; align-items: center; }
+@media (max-width: 440px) { .top-row .brand { white-space: nowrap; font-size: .95rem; } .top-row .yangi { font-size: .7rem; text-align: right; } }
