@@ -398,3 +398,26 @@ table.cmp .who i { width: 4px; height: 22px; border-radius: 4px; display: inline
 .kal .c { aspect-ratio: 1; border-radius: 4px; background: var(--surface-2); }
 .kal .lbl { display: flex; align-items: center; }
 @media (max-width: 440px) { .top-row .brand { white-space: nowrap; font-size: .95rem; } .top-row .yangi { font-size: .7rem; text-align: right; } }
+
+/* Kanal tugmalari: surishsiz, hammasi ko'rinadi (11-28 foydalanuvchi) */
+.tablar { flex-wrap: wrap; overflow: visible; }
+.tab { padding: 6px 14px 6px 6px; text-align: left; }
+.tab.umumiy { padding-left: 6px; }
+.tab-ico { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); font-size: .8rem; flex: none; }
+.tab-t { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.tab-n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tab-h { font-size: .68rem; color: var(--text-muted); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tab[aria-selected="true"] .tab-h { color: var(--text-secondary); }
+@media (max-width: 680px) {
+  .tablar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+  .tab { padding: 6px 8px 6px 6px; gap: 6px; border-radius: 14px; min-width: 0; font-size: .76rem; }
+  .tab img, .tab-ico { width: 24px; height: 24px; }
+  .tab-h { font-size: .62rem; }
+}
+/* ‹ › kanal strelkalari */
+.kanal-nav { display: flex; align-items: center; gap: 6px; width: 100%; margin-bottom: -4px; }
+.nav-btn { width: 36px; height: 36px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+  font-size: 1.3rem; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+.nav-btn:hover { border-color: var(--border-hi); background: var(--surface-2); }
+.nav-btn:active { transform: scale(.94); }
+.nav-pos { color: var(--text-muted); font-size: .8rem; margin-left: 4px; }

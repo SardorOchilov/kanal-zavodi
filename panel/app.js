@@ -153,10 +153,28 @@
     $("#yangi").textContent = "Yangilandi " + t.toLocaleString("uz-UZ", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
     const tabs = [{ id: "umumiy", nomi: "Umumiy" }, ...H.data.kanallar];
     $("#tablar").innerHTML = tabs.map((k) =>
-      `<button class="tab ${k.avatar ? "" : "umumiy"}" role="tab" data-id="${esc(k.id)}" aria-selected="${k.id === H.aktiv}">${k.avatar ? `<img src="${esc(k.avatar)}" alt="">` : ""}${esc(k.nomi)}</button>`).join("");
+      `<button class="tab ${k.avatar ? "" : "umumiy"}" role="tab" data-id="${esc(k.id)}" aria-selected="${k.id === H.aktiv}" title="${esc(k.nomi)} ${esc(k.handle || "")}">${k.avatar ? `<img src="${esc(k.avatar)}" alt="">` : `<span class="tab-ico">▦</span>`}<span class="tab-t"><span class="tab-n">${esc(k.nomi)}</span>${k.handle ? `<span class="tab-h">${esc(k.handle)}</span>` : `<span class="tab-h">5 kanal</span>`}</span></button>`).join("");
     $("#tablar").onclick = (e) => { const b = e.target.closest(".tab"); if (b) tanla(b.dataset.id); };
+    // Telefonda barmoq bilan chapga/o'ngga surib kanallar orasida o'tish
+    let sx = 0, sy = 0, st = 0;
+    const main = $("#sahifa");
+    main.addEventListener("touchstart", (e) => { if (e.touches.length !== 1 || $(".modal")) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }, { passive: true });
+    main.addEventListener("touchend", (e) => {
+      if (!st || $(".modal")) return;
+      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy, dt = Date.now() - st; st = 0;
+      if (dt > 600 || Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+      if (e.target.closest(".chart, .scroll-x, .subnav, .kal, .heat, input, select")) return;
+      qoshni(dx < 0 ? 1 : -1);
+    }, { passive: true });
+    document.addEventListener("keydown", (e) => { if ($(".modal") || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return; if (e.key === "ArrowRight") qoshni(1); if (e.key === "ArrowLeft") qoshni(-1); });
     if (!tabs.some((t) => t.id === H.aktiv)) H.aktiv = "umumiy";
     chiz();
+  }
+  // Qo'shni kanalga o'tish (‹ › strelka, barmoq bilan surish, klaviatura ← →); bo'lim saqlanadi
+  function qoshni(qadam) {
+    const ids = ["umumiy", ...H.data.kanallar.map((k) => k.id)];
+    const i = ids.indexOf(H.aktiv), j = (i + qadam + ids.length) % ids.length;
+    tanla(ids[j], ids[j] === "umumiy" ? "umumiy" : H.bolim);
   }
   function tanla(id, bolim = "umumiy", hashdan) {
     H.aktiv = id; H.bolim = id === "umumiy" ? "umumiy" : bolim;
@@ -184,6 +202,7 @@
     $$(".ob-sw button", el).forEach((b) => b.onclick = () => { H.obDavr = b.dataset.ob; store.set("kz_obdavr", H.obDavr); chiz(); });
     $$(".metric-sw button", el).forEach((b) => b.onclick = () => { H.metrika = b.dataset.m; store.set("kz_metrika", H.metrika); chiz(); });
     $$("[data-goto]", el).forEach((r) => r.onclick = (e) => { e.preventDefault(); const [a, b] = r.dataset.goto.split("/"); tanla(a, b || "umumiy"); });
+    $$(".nav-btn", el).forEach((b) => b.onclick = () => qoshni(+b.dataset.qadam));
     $$(".subnav button", el).forEach((b) => b.onclick = () => tanla(H.aktiv, b.dataset.b));
     $$("[data-video]", el).forEach((b) => b.onclick = (e) => { e.preventDefault(); videoModal(b.dataset.video); });
     $$("th.s[data-c]", el).forEach((th) => th.onclick = () => { H.cmpDesc = H.cmpSort === th.dataset.c ? !H.cmpDesc : true; H.cmpSort = th.dataset.c; chiz(); });
@@ -306,6 +325,7 @@
     const ichi = { umumiy: kUmumiy, videolar: kVideolar, tahlil: kTahlil, auditoriya: kAuditoriya, trafik: kTrafik, pul: kPul }[H.bolim](k);
     return `
       <div class="hero">
+        <div class="kanal-nav"><button class="nav-btn" data-qadam="-1" aria-label="Oldingi kanal">‹</button><button class="nav-btn" data-qadam="1" aria-label="Keyingi kanal">›</button><span class="nav-pos">${H.data.kanallar.findIndex((x) => x.id === k.id) + 1} / ${H.data.kanallar.length}</span></div>
         <div class="who"><img src="${esc(k.avatar)}" alt=""><div><h1>${esc(k.nomi)}</h1>
           <div class="meta"><a href="https://youtube.com/${esc(k.handle)}" target="_blank" rel="noopener">${esc(k.handle)} ↗</a> · ${n(k.obunachi)} obunachi · ${n(k.video_soni)} video · ${qisqa(k.jami_korish)} jami ko'rish · ochilgan ${esc(sanaT(k.ochilgan))}</div></div></div>
         ${["umumiy", "videolar"].includes(H.bolim) ? davrTugma() : ""}
