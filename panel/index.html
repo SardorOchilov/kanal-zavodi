@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Kanal Zavodi Panel</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -320,6 +321,17 @@ header.top { position: sticky; top: 0; z-index: 10; padding-top: env(safe-area-i
     del(k) { try { localStorage.removeItem(k); } catch {} },
   };
 
+  // Telegram Mini App ichida ochilganda: to'liq ekran, Telegram mavzusiga mos rang, orqaga tugmasi
+  const TG = window.Telegram?.WebApp;
+  if (TG && TG.initData !== undefined && TG.platform !== "unknown") {
+    TG.ready(); TG.expand();
+    document.documentElement.setAttribute("data-theme", TG.colorScheme === "light" ? "light" : "dark");
+    try { TG.setHeaderColor(TG.colorScheme === "light" ? "#f3f3f6" : "#0a0a0d"); TG.setBackgroundColor(TG.colorScheme === "light" ? "#f3f3f6" : "#0a0a0d"); } catch {}
+    TG.onEvent?.("themeChanged", () => { document.documentElement.setAttribute("data-theme", TG.colorScheme === "light" ? "light" : "dark"); DATA && chiz(); });
+    TG.BackButton?.onClick(() => tanla("umumiy"));
+  }
+  const tgOrqa = () => { if (!TG?.BackButton) return; aktiv === "umumiy" ? TG.BackButton.hide() : TG.BackButton.show(); };
+
   // Havola orqali to'g'ridan-to'g'ri kanal: .../panel/#UCxxxx
   let DATA = null, aktiv = decodeURIComponent(location.hash.slice(1)) || "umumiy", davr = +(store.get("kz_davr") || 28);
 
@@ -385,6 +397,7 @@ header.top { position: sticky; top: 0; z-index: 10; padding-top: env(safe-area-i
     el.querySelectorAll(".krow[data-id]").forEach((r) => r.onclick = () => tanla(r.dataset.id));
     el.querySelectorAll("[data-chart]").forEach((c) => GRAFIK[c.dataset.chart](c));
     el.querySelectorAll(".pick[data-id]").forEach((r) => r.onclick = () => tanla(r.dataset.id));
+    tgOrqa();
     $("#ortga")?.addEventListener("click", () => tanla("umumiy"));
   }
   const footer = () => `<div class="footer"><span>YouTube Analytics ma'lumoti 2–3 kun kechikadi · oxirgi kun ${esc(sanaQ(DATA.kanallar.find((k) => k.oxirgi_sana)?.oxirgi_sana || ""))}</span>${aktiv !== "umumiy" ? `<button class="link" id="ortga">← Barcha kanallar</button>` : `<a class="link" href="../api/data.json" target="_blank" rel="noopener" style="text-decoration:none">API: data.json</a>`}</div>`;
