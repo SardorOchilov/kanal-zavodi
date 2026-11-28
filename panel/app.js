@@ -73,7 +73,17 @@
     cmpSort: "v", cmpDesc: true,
     obDavr: store.get("kz_obdavr") || "all",
   };
-  (() => { const [a, b] = decodeURIComponent(location.hash.slice(1)).split("/"); if (a) { H.aktiv = a; H.bolim = b || "umumiy"; } })();
+  (() => {
+    // 1) ?k=<kanal>&b=<bo'lim>&v=<video> — Telegram xabaridagi tugmalar shunday ochadi (Telegram hash'ga o'z ma'lumotini yozadi)
+    const P = new URLSearchParams(location.search);
+    if (P.get("k")) { H.aktiv = P.get("k"); H.bolim = P.get("b") || "umumiy"; }
+    H.ochVideo = P.get("v") || null;
+    if (P.get("k") || P.get("v")) return;
+    // 2) #<kanal>/<bo'lim> — panel ichidagi havolalar
+    const h = decodeURIComponent(location.hash.slice(1));
+    if (h.startsWith("tgWebApp")) return;
+    const [a, b] = h.split("/"); if (a) { H.aktiv = a; H.bolim = b || "umumiy"; }
+  })();
 
   // ---------- Telegram Mini App ----------
   const TG = window.Telegram?.WebApp;
@@ -103,7 +113,9 @@
     } catch (err) { $("#xato").textContent = err.message; }
   })();
   window.addEventListener("hashchange", () => {
-    const [a, b] = decodeURIComponent(location.hash.slice(1)).split("/");
+    const h = decodeURIComponent(location.hash.slice(1));
+    if (h.startsWith("tgWebApp")) return;
+    const [a, b] = h.split("/");
     if (H.data && ((a || "umumiy") !== H.aktiv || (b || "umumiy") !== H.bolim)) tanla(a || "umumiy", b || "umumiy", true);
   });
 
@@ -167,8 +179,20 @@
       qoshni(dx < 0 ? 1 : -1);
     }, { passive: true });
     document.addEventListener("keydown", (e) => { if ($(".modal") || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return; if (e.key === "ArrowRight") qoshni(1); if (e.key === "ArrowLeft") qoshni(-1); });
+    // Havolada faqat video bo'lsa — kanalini o'zimiz topamiz
+    if (H.ochVideo && !tabs.some((t) => t.id === H.aktiv && t.id !== "umumiy")) {
+      const kk = H.data.kanallar.find((k) => (k.videolar || []).some((v) => v.id === H.ochVideo));
+      if (kk) H.aktiv = kk.id;
+    }
     if (!tabs.some((t) => t.id === H.aktiv)) H.aktiv = "umumiy";
+    $$(".tab").forEach((b) => b.setAttribute("aria-selected", b.dataset.id === H.aktiv));
     chiz();
+    if (H.ochVideo) {
+      const kk = H.data.kanallar.find((k) => (k.videolar || []).some((v) => v.id === H.ochVideo));
+      const vid = H.ochVideo;
+      H.ochVideo = null;
+      if (kk) setTimeout(() => videoModal(`${kk.id}|${vid}`), 150);
+    }
   }
   // Qo'shni kanalga o'tish (‹ › strelka, barmoq bilan surish, klaviatura ← →); bo'lim saqlanadi
   function qoshni(qadam) {
@@ -696,7 +720,16 @@
       <div class="modal-head"><img src="${esc(v.rasm.replace("mqdefault", "maxresdefault"))}" onerror="this.src='${esc(v.rasm)}'" alt=""><button class="modal-x" aria-label="Yopish">✕</button></div>
       <div class="modal-body">
         <h2>${esc(v.sarlavha)}</h2>
-        <div class="meta">${esc(k.nomi)} · ${sanaT(v.sana)} · ${vaqt(isoDur(v.davomiylik))} · ${v.holat === "public" ? "Ochiq" : esc(v.holat)}</div>
+        <div class="meta"><span class="m-kanal"><img src="${esc(k.avatar)}" alt=""><b>${esc(k.nomi)}</b> ${esc(k.handle || "")}</span> · ${sanaT(v.sana)} · ${vaqt(isoDur(v.davomiylik))} · ${v.holat === "public" ? "Ochiq" : esc(v.holat)}</div>
+        ${(() => { // Shu videoning jonli o'sishi (soatlik suratlardan)
+          const T = H.tarix || []; if (T.length < 2) return "";
+          const a = T[T.length - 1], c = a.k[kid]?.vd?.[vid]; if (c == null) return "";
+          const t1 = new Date(a.t).getTime(), oldin = (soat) => T.slice(0, -1).reduce((b, s) => Math.abs(t1 - soat * 3600e3 - new Date(s.t)) < Math.abs(t1 - soat * 3600e3 - new Date(b.t)) ? s : b, T[0]);
+          const d = (s) => { const p = s.k[kid]?.vd?.[vid]; return p == null ? null : { v: c - p, soat: (t1 - new Date(s.t)) / 3600e3 }; };
+          const s1 = d(T[T.length - 2]), s24 = d(oldin(24));
+          const yoz = (x) => x.soat >= 1 ? Math.round(x.soat) + " soat" : Math.round(x.soat * 60) + " daq";
+          return s1 ? `<div class="m-jonli"><span class="live"></span>Jonli: oxirgi ${yoz(s1)}da <b class="up">+${n(s1.v)}</b>${s24 && s24.soat > s1.soat + 0.5 ? ` · oxirgi ${yoz(s24)}da <b class="up">+${n(s24.v)}</b>` : ""} ko'rish</div>` : "";
+        })()}
         <div class="kpi kpi-sm kpi-3">
           ${kpi("eye", css("--s1"), "Ko'rish", n(v.korish), "", v.v28 ? `${n(v.v28)} oxirgi 28 kunda` : "", null)}
           ${kpi("pct", css("--s5"), "Ko'rildi", v.avp ? foiz(v.avp) : "—", "", v.avd ? `o'rtacha ${vaqt(v.avd)}` : "", null)}

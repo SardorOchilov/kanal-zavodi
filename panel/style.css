@@ -421,3 +421,5 @@ table.cmp .who i { width: 4px; height: 22px; border-radius: 4px; display: inline
 .nav-btn:hover { border-color: var(--border-hi); background: var(--surface-2); }
 .nav-btn:active { transform: scale(.94); }
 .nav-pos { color: var(--text-muted); font-size: .8rem; margin-left: 4px; }
+.m-kanal { display: inline-flex; align-items: center; gap: 6px; } .m-kanal img { width: 20px; height: 20px; border-radius: 50%; } .m-kanal b { color: var(--text-primary); font-size: .95rem; }
+.m-jonli { display: block; line-height: 1.5; font-size: .85rem; color: var(--text-secondary); margin: -6px 0 14px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); } .m-jonli .live { display: inline-block; margin-right: 8px; vertical-align: 1px; }
