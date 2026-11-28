@@ -71,6 +71,7 @@
     metrika: store.get("kz_metrika") || "views",
     vSort: store.get("kz_vsort") || "sana", vKor: store.get("kz_vkor") || "grid", vQ: "", vHolat: "all",
     cmpSort: "v", cmpDesc: true,
+    obDavr: store.get("kz_obdavr") || "all",
   };
   (() => { const [a, b] = decodeURIComponent(location.hash.slice(1)).split("/"); if (a) { H.aktiv = a; H.bolim = b || "umumiy"; } })();
 
@@ -161,6 +162,7 @@
   }
   function ulash(el) {
     $$(".seg button[data-d]", el).forEach((b) => b.onclick = () => { H.davr = +b.dataset.d; store.set("kz_davr", H.davr); chiz(); });
+    $$(".ob-sw button", el).forEach((b) => b.onclick = () => { H.obDavr = b.dataset.ob; store.set("kz_obdavr", H.obDavr); chiz(); });
     $$(".metric-sw button", el).forEach((b) => b.onclick = () => { H.metrika = b.dataset.m; store.set("kz_metrika", H.metrika); chiz(); });
     $$("[data-goto]", el).forEach((r) => r.onclick = (e) => { e.preventDefault(); const [a, b] = r.dataset.goto.split("/"); tanla(a, b || "umumiy"); });
     $$(".subnav button", el).forEach((b) => b.onclick = () => tanla(H.aktiv, b.dataset.b));
@@ -251,6 +253,7 @@
         ${kpi("share", css("--s4"), "Ulashish", n(S("share")), chip(S("share"), S0("share"), ok), "", jamiQ("shares"))}
         ${kpi("money", css("--s4"), "Daromad", `$${S("rev").toFixed(2)}`, "", S("rev") > 0 ? `oxirgi ${H.davr} kun` : "Monetizatsiya hali yo'q", null)}
       </div>
+      ${obunaReyting(ks.flatMap((k) => (k.videolar || []).map((v) => ({ k, v }))), true)}
       ${card("Kunlik dinamika", "", `<div class="toolbar" style="margin:-4px 0 10px">${metrikaTugma(["views", "min", "subs", "likes", "shares"])}</div>
         <div class="legend">${ks.map((k) => `<span><i class="sw" style="background:${kanalRang(k)}"></i>${esc(k.nomi)} <span style="color:var(--text-muted)">${esc(k.handle)}</span></span>`).join("")}</div>
         <div class="chart" data-chart="umumiyChiziq"></div>`, "mt")}
@@ -318,6 +321,7 @@
         ${kpi("msg", css("--s1"), "Izohlar", n(a.com), chip(a.com, b.com, x.toliq), "", hoz.map((r) => r.comments || 0))}
         ${kpi("money", css("--s4"), "Daromad", `$${a.rev.toFixed(2)}`, a.rev ? chip(a.rev, b.rev, x.toliq) : "", a.rev ? `oxirgi ${H.davr} kun` : "Monetizatsiya yo'q", null)}
       </div>
+      ${obunaReyting((k.videolar || []).map((v) => ({ k, v })), false)}
       ${card("Kunlik dinamika", "", `<div class="toolbar" style="margin:-4px 0 10px">${metrikaTugma()}</div><div class="chart" data-chart="kanalChiziq"></div>`, "mt")}
       <div class="grid2">
         ${card("Obunachilar oqimi", "qo'shilgan − ketgan", `<div class="chart" data-chart="kanalObuna"></div>`)}
@@ -328,6 +332,30 @@
         ${card("Hafta kunlari bo'yicha", `o'rtacha ko'rish · ${H.davr} kun`, (() => { const mx = Math.max(...hafta); return [1, 2, 3, 4, 5, 6, 0].map((i) => barRow(HAFTA[i], hafta[i], mx, 0, i === engHafta ? css("--s3") : "")).join(""); })())}
       </div>`;
   }
+  // ⭐ Obunachi olib kelgan videolar reytingi (kanal yoki 5 kanal birga)
+  function obunaReyting(items, kopKanal, limit = 10) {
+    const f = H.obDavr === "28" ? (v) => v.o28 || 0 : (v) => v.obuna || 0;
+    const vk = H.obDavr === "28" ? (v) => v.v28 || 0 : (v) => v.korish || 0;
+    const list = items.filter((x) => f(x.v) > 0).sort((a, b) => f(b.v) - f(a.v)).slice(0, limit);
+    const jami = items.reduce((s, x) => s + f(x.v), 0), mx = Math.max(1, ...list.map((x) => f(x.v)));
+    const medal = ["🥇", "🥈", "🥉"];
+    const sw = `<div class="seg ob-sw" role="group" aria-label="Obuna davri"><button data-ob="all" aria-pressed="${H.obDavr !== "28"}">Hamma vaqt</button><button data-ob="28" aria-pressed="${H.obDavr === "28"}">28 kun</button></div>`;
+    const body = list.length ? `<div class="ob-list">${list.map((x, i) => {
+      const s = f(x.v), v = vk(x.v), konv = v ? (s / v) * 1000 : 0;
+      return `<button class="ob-row" data-video="${esc(x.k.id)}|${esc(x.v.id)}">
+        <span class="ob-rank">${medal[i] || i + 1}</span>
+        <span class="ob-th"><img src="${esc(x.v.rasm)}" alt="" loading="lazy">${kopKanal ? `<img class="ob-av" src="${esc(x.k.avatar)}" alt="" title="${esc(x.k.nomi)}">` : ""}</span>
+        <span class="ob-mid"><span class="ob-t">${esc(x.v.sarlavha)}</span>
+          <span class="ob-bar"><i style="width:${(s / mx) * 100}%"></i></span>
+          <span class="ob-m">${qisqa(v)} ko'rish · har 1000 ko'rishga <b>${konv.toFixed(1)}</b> obuna${kopKanal ? ` · ${esc(x.k.nomi)}` : ""}</span></span>
+        <span class="ob-num num">+${n(s)}<small>obunachi</small></span>
+      </button>`;
+    }).join("")}</div>
+      <div class="sub" style="margin-top:12px">Ro'yxatdagi ${list.length} ta video ${H.obDavr === "28" ? "oxirgi 28 kunda" : "jami"} <b style="color:var(--text-primary)">+${n(list.reduce((s, x) => s + f(x.v), 0))}</b> obunachi olib keldi — barcha videolar orqali kelganining ${foiz(jami ? (list.reduce((s, x) => s + f(x.v), 0) / jami) * 100 : 0)} qismi.</div>`
+      : bos(H.obDavr === "28" ? "Oxirgi 28 kunda video orqali obunachi kelmagan" : "Hali video orqali obunachi kelmagan");
+    return `<div class="card glass mt ob-card"><div class="card-h ob-h"><div><h2>⭐ Eng ko'p obunachi olib kelgan videolar</h2><span class="sub">bosing — video statistikasi ochiladi</span></div>${sw}</div>${body}</div>`;
+  }
+
   const vidQator = (k, v, i, son, meta) => `<a class="vid" href="#" data-video="${esc(k.id)}|${esc(v.id)}"><span class="n">${i}</span><span class="th"><img src="${esc(v.rasm || "")}" alt="" loading="lazy"></span><div><div class="t">${esc(v.sarlavha)}</div><div class="m">${esc(meta)}</div></div><div class="k num">${qisqa(son)}<small>ko'rish</small></div></a>`;
 
   // --- Videolar ---
@@ -337,7 +365,8 @@
     v28: ["28 kunda ko'p ko'rilgan", (v) => v.v28 || 0],
     avp: ["Eng yaxshi ushlab turish", (v) => v.avp || 0],
     likep: ["Like % (ko'rishga nisbatan)", (v) => (v.korish ? v.like / v.korish : 0)],
-    obuna: ["Ko'p obuna olib kelgan", (v) => v.obuna || 0],
+    obuna: ["Ko'p obuna olib kelgan (hamma vaqt)", (v) => v.obuna || 0],
+    o28: ["Ko'p obuna olib kelgan (28 kun)", (v) => v.o28 || 0],
     ulash: ["Ko'p ulashilgan", (v) => v.ulash || 0],
   };
   function filtrVideo(k) {
@@ -508,7 +537,7 @@
           ${kpi("eye", css("--s1"), "Ko'rish", n(v.korish), "", v.v28 ? `${n(v.v28)} oxirgi 28 kunda` : "", null)}
           ${kpi("pct", css("--s5"), "Ko'rildi", v.avp ? foiz(v.avp) : "—", "", v.avd ? `o'rtacha ${vaqt(v.avd)}` : "", null)}
           ${kpi("heart", css("--s2"), "Like", n(v.like), "", `${foiz(likeP, 1)} ko'rishdan`, null)}
-          ${kpi("users", css("--s3"), "Obuna", v.obuna != null ? "+" + n(v.obuna) : "—", "", v.korish && v.obuna ? `har 1000 ko'rishga ${((v.obuna / v.korish) * 1000).toFixed(1)}` : "", null)}
+          ${kpi("users", css("--s3"), "Obuna", v.obuna != null ? "+" + n(v.obuna) : "—", "", (v.korish && v.obuna ? `har 1000 ko'rishga ${((v.obuna / v.korish) * 1000).toFixed(1)}` : "") + (v.o28 ? ` · +${n(v.o28)} 28 kunda` : ""), null)}
           ${kpi("share", css("--s4"), "Ulashish", n(v.ulash || 0), "", "", null)}
           ${kpi("msg", css("--s1"), "Izoh", n(v.izoh), "", "", null)}
         </div>

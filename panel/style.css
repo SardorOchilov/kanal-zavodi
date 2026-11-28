@@ -358,3 +358,28 @@ table.cmp .who i { width: 4px; height: 22px; border-radius: 4px; display: inline
 .modal-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
 .modal-links a { text-decoration: none; }
 @media (max-width: 520px) { .modal { padding: 0; place-items: end stretch; } .modal-in { border-radius: 22px 22px 0 0; max-height: 92vh; } .modal-body { padding: 0 16px 20px; } }
+
+/* ⭐ Obunachi olib kelgan videolar */
+.ob-h { align-items: center; flex-wrap: wrap; }
+.ob-h > div:first-child { display: flex; flex-direction: column; gap: 2px; }
+.ob-list { display: flex; flex-direction: column; gap: 6px; }
+.ob-row { display: grid; grid-template-columns: 34px 112px minmax(0, 1fr) auto; gap: 14px; align-items: center; width: 100%; text-align: left;
+  padding: 10px 12px; border-radius: 16px; border: 1px solid transparent; background: var(--surface-2); cursor: pointer; transition: border-color .15s, transform .15s; }
+.ob-row:hover { border-color: var(--border-hi); transform: translateX(2px); }
+.ob-rank { font: 700 1.15rem "Space Grotesk", Inter, sans-serif; text-align: center; color: var(--text-muted); }
+.ob-th { position: relative; width: 112px; height: 63px; border-radius: 10px; overflow: visible; }
+.ob-th img:first-child { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; display: block; }
+.ob-av { position: absolute; right: -6px; bottom: -6px; width: 26px; height: 26px; border-radius: 50%; box-shadow: 0 0 0 2px var(--surface-solid); }
+.ob-mid { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ob-t { font-size: .9rem; font-weight: 500; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ob-bar { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--s3) 14%, transparent); overflow: hidden; }
+.ob-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--s3), color-mix(in srgb, var(--s3) 55%, var(--s1))); }
+.ob-m { font-size: .76rem; color: var(--text-muted); } .ob-m b { color: var(--text-secondary); }
+.ob-num { text-align: right; font-size: 1.5rem; font-weight: 700; color: var(--good); line-height: 1.05; }
+.ob-num small { display: block; font: 400 .72rem Inter, sans-serif; color: var(--text-muted); }
+@media (max-width: 600px) {
+  .ob-row { grid-template-columns: 24px 76px minmax(0, 1fr); gap: 10px; padding: 10px; }
+  .ob-th { width: 76px; height: 43px; } .ob-rank { font-size: 1rem; }
+  .ob-num { grid-column: 2 / -1; text-align: left; font-size: 1.15rem; display: flex; align-items: baseline; gap: 6px; }
+  .ob-num small { display: inline; }
+}
