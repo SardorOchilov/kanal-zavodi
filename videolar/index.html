@@ -29,8 +29,10 @@ D.k.forEach(k=>{const b=el('button','c'),d=el('div');d.append(el('b','',k.n),el(
 const k=el('button','t','▶️ Videoni ko‘rish (botga yuboradi)');k.onclick=()=>yub('v|'+v.n);o.append(k);if(e&&(e.holat==='navbatda'||e.holat==='toxtadi')){const x=el('button','t x','Navbatdan olish');x.onclick=()=>yub('b|'+v.n);o.append(x)}
 $('l').hidden=true;o.hidden=false;scrollTo(0,0);if(TG)W.BackButton.show()}
 function orqa(){$('o').hidden=true;$('l').hidden=false;if(TG)W.BackButton.hide()}
-async function ol(){for(const[u,h]of[['https://api.github.com/repos/SardorOchilov/kanal-zavodi/contents/videolar/holat.bin?ref=main',{Accept:'application/vnd.github.raw+json'}],['holat.bin?t='+Date.now(),{}]]){if(/^(localhost|127\.)/.test(location.hostname)&&h.Accept)continue;try{const o=await fetch(u,{cache:'no-store',headers:h});if(o.ok)return new Uint8Array(await o.arrayBuffer())}catch(e){}}throw 0}
+const MAN=[['holat.bin?t='+Date.now(),{}],['https://api.github.com/repos/SardorOchilov/kanal-zavodi/contents/videolar/holat.bin?ref=main',{Accept:'application/vnd.github.raw+json'}]];
+// ikkala manzildan o'qiydi, eng yangisini oladi
+async function ol(y){const R=await Promise.all(MAN.map(async([u,h])=>{try{const o=await fetch(u,{cache:'no-store',headers:h,signal:AbortSignal.timeout(9000)});if(!o.ok)return null;const b=new Uint8Array(await o.arrayBuffer());return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},y,b.slice(12))))}catch(e){return null}}));const T=R.filter(Boolean).sort((a,b)=>b.vaqt-a.vaqt);if(!T.length)throw 0;return T[0]}
 (async()=>{const k=new URLSearchParams(location.hash.slice(1)).get('k');if(!k){$('s').textContent='Bu sahifa faqat bot ichida ochiladi.';return}
-try{const b=await ol(),x=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),y=await crypto.subtle.importKey('raw',x,'AES-GCM',false,['decrypt']);D=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},y,b.slice(12))));royxat()}
+try{const x=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));D=await ol(await crypto.subtle.importKey('raw',x,'AES-GCM',false,['decrypt']));royxat()}
 catch(e){$('s').textContent='Ro‘yxat ochilmadi. Internetni tekshirib, oynani yopib qayta oching.'}})();
 </script></body></html>
