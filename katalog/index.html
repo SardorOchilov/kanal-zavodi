@@ -1,0 +1,27 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><script src="https://telegram.org/js/telegram-web-app.js"></script><title>Modellar katalogi</title><style>
+:root{--f:#f3f4f6;--k:#fff;--m:#17191e;--x:#5d626c;--c:#d9dce2;--s:#ffc928}:root.tun{--f:#14161c;--k:#1f222a;--m:#f0f1f4;--x:#a0a5b0;--c:#323640;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--f);color:var(--m);font:15px/1.35 system-ui,sans-serif;padding:0 10px 96px}h1{font-size:23px;margin:14px 2px 4px}h1+p{margin:0 2px 10px;color:var(--x)}
+.q{position:sticky;top:0;z-index:2;background:var(--f);padding:8px 0}input{width:100%;font:inherit;font-size:17px;padding:11px 14px;border:1px solid var(--c);border-radius:12px;background:var(--k);color:var(--m)}
+h2{font-size:18px;margin:18px 2px 8px}.t{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}
+.k{position:relative;display:flex;flex-direction:column;align-items:stretch;width:100%;padding:0;font:inherit;text-align:left;cursor:pointer;background:var(--k);border:3px solid transparent;border-radius:14px;overflow:hidden;color:inherit;-webkit-tap-highlight-color:transparent}.k img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:var(--c)}
+.k i{position:absolute;left:7px;top:7px;min-width:34px;padding:4px 7px;border-radius:17px;background:var(--s);color:#17191e;font:700 17px/26px system-ui;height:34px;text-align:center}.k b,.k small{display:block;padding:0 9px;overflow-wrap:anywhere}.k b{padding-top:7px}.k small{color:var(--x);padding-bottom:8px;min-height:27px}
+.k.on{border-color:#18a558}.k.on:after{content:"✓";position:absolute;right:7px;top:7px;width:34px;height:34px;border-radius:50%;background:#18a558;color:#fff;font:700 21px/34px system-ui;text-align:center}
+#p{position:fixed;left:0;right:0;bottom:0;z-index:3;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:var(--k);border-top:1px solid var(--c);display:flex;gap:9px}#p button{font:700 17px/1.2 system-ui;padding:15px 12px;border:0;border-radius:12px;text-align:center}#p button{background:var(--c);color:var(--m)}#p #y{flex:1;background:#1c7ed6;color:#fff}#e{padding:26px 4px;color:var(--x)}
+</style></head><body><h1>Modellar katalogi</h1><p id="s">Yuklanyapti…</p><div class="q"><input id="q" type="search" placeholder="Nomi yoki raqami" aria-label="Qidirish"></div><main id="r"></main><div id="e" hidden>Bunday model topilmadi.</div>
+<div id="p" hidden><button id="t" type="button">Tozalash</button><button id="y" type="button"></button></div><script>
+const W=window.Telegram&&Telegram.WebApp,T=[],$=i=>document.getElementById(i);let K=[];
+const mavzu=()=>document.documentElement.classList.toggle('tun',W&&W.initData!==undefined&&W.platform!=='unknown'?W.colorScheme==='dark':matchMedia('(prefers-color-scheme:dark)').matches);
+mavzu();if(W){W.ready();W.expand();W.onEvent('themeChanged',mavzu);try{W.disableVerticalSwipes()}catch(e){}}
+function chiz(x){K.forEach(k=>{const o=T.includes(k.dataset.i);k.classList.toggle('on',o);k.setAttribute('aria-pressed',o)});$('p').hidden=!T.length;$('y').textContent=x||'Tanlash ('+T.length+'/6)'}
+$('t').onclick=()=>{T.length=0;chiz()};
+$('y').onclick=()=>{if(T.length)W.sendData('m-'+T.join('-'))};
+$('q').oninput=e=>{const s=e.target.value.toLowerCase().trim();let n=0;K.forEach(k=>{const o=k.dataset.r===s||k.dataset.n.includes(s);k.hidden=!o;n+=o});document.querySelectorAll('section').forEach(g=>g.hidden=!g.querySelector('.k:not([hidden])'));$('e').hidden=n>0};
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function kartalar(L){let g=null,d;L.forEach((m,j)=>{if(m.g!==g){g=m.g;const s=el('section');d=el('div','t');s.append(el('h2','',g),d);$('r').append(s)}
+const k=el('button','k');k.type='button';k.dataset.i=m.c;k.dataset.r=j+1;k.dataset.n=(m.q+' '+m.n).toLowerCase();const im=el('img');im.alt='';im.src='data:image/jpeg;base64,'+m.r;k.append(im,el('i','',j+1),el('b','',m.q),el('small','',m.h>1?m.h+' xil hajmi bor':''));
+k.onclick=()=>{const i=T.indexOf(m.c);if(i>=0)T.splice(i,1);else if(T.length>=6)return chiz("Ko'pi bilan 6 ta. Tanlash");else T.push(m.c);try{W.HapticFeedback.selectionChanged()}catch(e){}chiz()};d.append(k);K.push(k)})}
+(async()=>{const k=new URLSearchParams(location.hash.slice(1)).get('k');if(!k){$('s').textContent='Bu sahifa faqat bot ichida ochiladi.';return}
+try{const o=await fetch('katalog.bin',{cache:'no-cache'});if(!o.ok)throw 0;const b=new Uint8Array(await o.arrayBuffer()),x=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const y=await crypto.subtle.importKey('raw',x,'AES-GCM',false,['decrypt']),L=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},y,b.slice(12))));kartalar(L);$('s').textContent=L.length+' ta model. Rasmini bosib, 6 tagacha tanlang.'}
+catch(e){$('s').textContent="Katalog ochilmadi. Internetni tekshirib, oynani yopib qayta oching."}})();
+</script></body></html>
